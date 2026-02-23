@@ -1,0 +1,49 @@
+name: DevSecOps Security Checks
+
+on:
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install security tools
+        run: |
+          pip install bandit detect-secrets pip-audit
+
+      # -----------------------
+      # Secret scanning
+      # -----------------------
+      - name: Run secret scan
+        run: |
+          if [ ! -f .secrets.baseline ]; then
+            detect-secrets scan > .secrets.baseline
+          fi
+          detect-secrets-hook --baseline .secrets.baseline
+
+      # -----------------------
+      # Code security lint
+      # -----------------------
+      - name: Run Bandit
+        run: bandit -r . -ll
+
+      # -----------------------
+      # Dependency vulnerabilities
+      # -----------------------
+      - name: Run dependency audit
+        run: |
+          if [ -f requirements.txt ]; then
+            pip-audit -r requirements.txt
+          else
+            pip-audit
+          fi
