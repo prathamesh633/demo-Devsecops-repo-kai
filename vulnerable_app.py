@@ -10,7 +10,6 @@ logging.basicConfig(level=logging.INFO)
 
 import os
 
-# Intentional Flaw 1: Hardcoded Secrets -> FIXED (using environment variables)
 JWT_SECRET = os.environ.get("JWT_SECRET", "default_safe_secret")
 DB_PASSWORD = os.environ.get("DB_PASSWORD", "default_safe_password")
 
@@ -25,13 +24,11 @@ def login():
     username = data.get('username')
     password = data.get('password')
 
-    # Intentional Flaw 2: Insecure Logging -> FIXED (log event without passwords)
     logging.info(f"Attempting login for user: {username}")
 
     conn = get_db_connection()
     cursor = conn.cursor()
 
-    # Intentional Flaw 3: Weak Validation / SQL Injection -> FIXED (using parameterized queries)
     query = "SELECT * FROM users WHERE username = ? AND password = ?"
     
     try:
@@ -47,7 +44,6 @@ def login():
         conn.close()
 
 if __name__ == '__main__':
-    # Initialize a dummy database for testing
     conn = get_db_connection()
     conn.execute('''CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, username TEXT, password TEXT)''')
     conn.execute('''INSERT OR IGNORE INTO users (id, username, password) VALUES (1, 'admin', 'admin123')''')
