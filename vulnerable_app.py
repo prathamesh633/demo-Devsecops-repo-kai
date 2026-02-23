@@ -1,4 +1,5 @@
 from flask import Flask, request, jsonify
+
 import sqlite3
 import logging
 
@@ -7,10 +8,11 @@ app = Flask(__name__)
 # Set up simple logging
 logging.basicConfig(level=logging.INFO)
 
-# Intentional Flaw 1: Hardcoded Secrets
-# A database password, API key, or JWT secret is hardcoded directly into the source code
-JWT_SECRET = "super_secret_key_12345"
-DB_PASSWORD = "my-secure-db-password"
+import os
+
+# Intentional Flaw 1: Hardcoded Secrets -> FIXED (using environment variables)
+JWT_SECRET = os.environ.get("JWT_SECRET", "default_safe_secret")
+DB_PASSWORD = os.environ.get("DB_PASSWORD", "default_safe_password")
 
 def get_db_connection():
     conn = sqlite3.connect('example.db')
@@ -23,19 +25,17 @@ def login():
     username = data.get('username')
     password = data.get('password')
 
-    # Intentional Flaw 2: Insecure Logging
-    # Sensitive information (passwords) being logged in plain text
-    logging.info(f"Attempting login for user: {username} with password: {password}")
+    # Intentional Flaw 2: Insecure Logging -> FIXED (log event without passwords)
+    logging.info(f"Attempting login for user: {username}")
 
     conn = get_db_connection()
     cursor = conn.cursor()
 
-    # Intentional Flaw 3: Weak Validation / SQL Injection
-    # User input is directly concatenated into the SQL query without parameterization or validation
-    query = f"SELECT * FROM users WHERE username = '{username}' AND password = '{password}'"
+    # Intentional Flaw 3: Weak Validation / SQL Injection -> FIXED (using parameterized queries)
+    query = "SELECT * FROM users WHERE username = ? AND password = ?"
     
     try:
-        user = cursor.execute(query).fetchone()
+        user = cursor.execute(query, (username, password)).fetchone()
         
         if user:
             return jsonify({"status": "success", "message": "Logged in successfully", "token": JWT_SECRET})
@@ -54,6 +54,4 @@ if __name__ == '__main__':
     conn.commit()
     conn.close()
     
-    app.run(debug=True, port=5000)
-# Trigger
-API_KEY = 'secret123'
+    app.run(debug=False, port=5000)
