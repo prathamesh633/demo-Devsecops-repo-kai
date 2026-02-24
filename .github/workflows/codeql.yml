@@ -1,0 +1,76 @@
+name: CodeQL Security Analysis
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  # schedule:
+  #   # Runs every Monday at 08:00 UTC
+  #   - cron: '0 8 * * 1'
+  workflow_dispatch:
+
+jobs:
+  analyze:
+    name: Analyze Python Code
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write   # Required to upload SARIF results to GitHub Security tab
+
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [ 'python' ]
+
+    steps:
+      # ── 1. Checkout repository ─────────────────────────────────────────────
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ── 2. Initialize CodeQL ───────────────────────────────────────────────
+      # CodeQL supports: c-cpp, csharp, go, java-kotlin, javascript-typescript,
+      #                  python, ruby, swift
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          # Use the default "security-extended" query suite so we catch:
+          #   - SQL Injection          (py/sql-injection)
+          #   - Code Injection / eval  (py/code-injection)
+          #   - Path Traversal         (py/path-injection)
+          #   - Insecure Deserialization (py/unsafe-deserialization)
+          #   - Hardcoded credentials  (py/hardcoded-credentials)
+          #   - Clear-text storage     (py/clear-text-storage-of-sensitive-data)
+          queries: security-extended
+
+      # ── 3. Auto-build (not required for Python but kept for consistency) ───
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@v3
+
+      # ── 4. Run CodeQL Analysis ─────────────────────────────────────────────
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:${{ matrix.language }}"
+          # Upload results to GitHub Security tab as SARIF
+          upload: true
+
+      # ── 5. Print summary of findings ──────────────────────────────────────
+      - name: Summarize findings
+        if: always()
+        run: |
+          echo "=========================================="
+          echo "  CodeQL scan complete for: ${{ matrix.language }}"
+          echo "  Results are visible in the GitHub"
+          echo "  Security → Code scanning alerts tab."
+          echo "=========================================="
+          echo ""
+          echo "Vulnerabilities targeted by this scan:"
+          echo "  ✔  SQL Injection         (py/sql-injection)"
+          echo "  ✔  Code Injection/eval   (py/code-injection)"
+          echo "  ✔  Path Traversal        (py/path-injection)"
+          echo "  ✔  Insecure pickle use   (py/unsafe-deserialization)"
+          echo "  ✔  Hardcoded credentials (py/hardcoded-credentials)"
+          echo "  ✔  Debug mode enabled    (py/flask-debug)"
